@@ -12,7 +12,6 @@ Pacote R com as funções compartilhadas pelos projetos GPC (`ingestion`,
 | `inst/scripts/` | Scripts R auxiliares lidos por funções do pacote. |
 | `inst/cpp/` | Fontes C++ usadas por funções legadas. |
 | `DESCRIPTION` | Nome, versão e dependências. |
-| `NEWS.md` | O que mudou em cada versão. |
 
 Os scripts SQL seguem o padrão de nome
 `<software>_<comando>_<especificação>.<extensão>.template`, em snake_case, com nomes
@@ -64,12 +63,10 @@ Cada projeto registra a versão que usa (`packageVersion("gpc.gerais")`).
    com `R CMD INSTALL` na primeira biblioteca de `.libPaths()` (ou em `libraryPath`) e
    confere se a versão instalada é a nova. A versão precisa ser maior que a atual.
 4. Reinicie as sessões R que usam o pacote.
-5. Registre a mudança no `NEWS.md`.
 
 Sem `newVersion`, a função recompila e reinstala a versão atual.
 
-Versões: `MAJOR.MINOR.PATCH`. PATCH para correção, MINOR para função ou template novo,
-MAJOR para mudança que quebra chamadas existentes (nome, argumento ou retorno).
+Versões: cada ajuste no pacote sobe o MINOR (0.2.0, 0.3.0...).
 
 ## Levar as mudanças para o GitHub
 

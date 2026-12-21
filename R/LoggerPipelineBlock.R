@@ -14,8 +14,8 @@
 #' gravado. A função e os argumentos vêm da chamada da função que chama
 #' \code{LoggerPipelineBlock}, por \code{match.call(sys.function(-1), sys.call(-1))};
 #' os argumentos são gravados como escritos na chamada, sem avaliar seus valores. Uma
-#' falha na gravação emite aviso por \code{cli_warn()} e o processo segue. O AGENTS.md
-#' exige uma chamada logo após cada comentário \code{##} das funções do pipeline.
+#' falha na gravação emite aviso por \code{cli_warn()} e o processo segue. As funções
+#' do pipeline fazem uma chamada logo após cada comentário \code{##}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(LoggerPipelineBlock, code = FALSE), "LoggerPipelineBlock")`

@@ -1,6 +1,6 @@
 Package: gpc.gerais
 Title: Funções e Templates SQL Compartilhados pelos Projetos GPC
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: person("João B. G.", "de Brito", role = c("aut", "cre"), email = "trocar.pelo.email@exemplo.invalid")
 Description: Funções R e templates SQL usados por todos os projetos GPC (ingestion,
     predictive_factory e demais). Uma única cópia versionada substitui as pastas

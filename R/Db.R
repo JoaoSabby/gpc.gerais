@@ -1,104 +1,215 @@
-#' @title Referenciar Tabela do Oracle Database
+#' @title Ler Tabela do Oracle ou do DuckDB como Tabela Preguiçosa do dbplyr
 #'
 #' @usage
 #' Db(
-#'   tabela,
+#'   tableName,
+#'   schemaName = NULL,
 #'   useDataMax = FALSE,
 #'   percAmostra = 100L,
-#'   exibirTabela = TRUE
+#'   exibirTabela = TRUE,
+#'   tabela = NULL
 #' )
 #'
 #' @description
-#' Cria uma referência preguiçosa (`tbl` do \pkg{dbplyr}) para uma tabela do Oracle
-#' Database 19c. O nome pode ser informado como prefixo, nome lógico ou nome físico
-#' cadastrado em `metadadosDatabase$NomesTabelas`; sem esse objeto na sessão, o nome é
-#' usado como nome físico. O acesso ao Oracle é feito pelo `ROracle` ou pelo DuckDB,
-#' conforme a opção global `oracle_r`.
+#' Devolve uma tabela preguiçosa do \pkg{dbplyr} (`tbl_lazy`) sobre uma tabela do Oracle
+#' Database 19c, lida pelo ROracle, ou sobre uma tabela de um catálogo anexado ao DuckDB.
+#' O próprio nome informado decide o destino: nome com ponto aponta para o DuckDB; nome
+#' sem ponto aponta para o Oracle. Nenhuma linha é lida até o `collect()`.
 #'
 #' @details
-#' A resolução do nome segue a ordem: prefixo (`Prefixo`), nome lógico (`Tabela`) e
-#' nome físico (`Nome`). Um nome não cadastrado é usado como recebido, com prefixo
-#' exibido como `???`. Com `percAmostra` diferente de 100, a origem passa a ser a
-#' tabela de amostra `AMOSTRA_<percAmostra>_<tabela>`.
+#' **Roteamento pelo nome.** O texto é separado nos pontos. Com duas partes, a primeira é
+#' o catálogo do DuckDB, a segunda é a tabela e o schema é `main`. Com três partes, o
+#' nome é `<catalogo>.<schema>.<tabela>`.
 #'
-#' A conexão é escolhida pela opção `getOption("oracle_r", "ROracle")`:
+#' | Nome informado        | Destino                                  |
+#' |-----------------------|------------------------------------------|
+#' | `"dk.X"`              | `dk.main.X`, pela `DuckdbConnection()`   |
+#' | `"im.X"`              | `im.main.X`, pela `DuckdbConnection()`   |
+#' | `".X"`                | `memory.main.X`, o DuckDB local          |
+#' | `"dk.INGESTION.X"`    | `dk.INGESTION.X`, pela `DuckdbConnection()` |
+#' | `"X"`                 | Oracle, pela `ConexaoDB()` (ROracle)     |
 #'
-#' | Valor | Conexão | Onde a consulta é processada |
-#' |---|---|---|
-#' | `"ROracle"` (padrão) | \code{\link{ConexaoDB}} | Oracle Database, em SQL do Oracle |
-#' | `"duckdb_oracle"` | \code{\link{DuckdbConnection}} (catálogo `ora`) | DuckDB |
+#' Não há lista fixa de catálogos: vale qualquer catálogo presente em
+#' `duckdb_databases()` no momento da chamada. Nome com ponto cujo catálogo não está
+#' anexado, com mais de três partes ou com schema ou tabela vazios (`"dk."`) emite um
+#' aviso (`cli_warn`) e segue pelo Oracle, que é o caminho padrão. No ramo do DuckDB,
+#' `schemaName` e `percAmostra` não se aplicam.
 #'
-#' No modo DuckDB, o Oracle recebe apenas os filtros e as colunas da consulta.
+#' **Ramo do Oracle.** O nome é convertido para maiúsculas e resolvido nos metadados
+#' `metadadosDatabase$NomesTabelas`, pelo prefixo, pelo nome curto ou pelo nome físico;
+#' nome desconhecido segue como informado, com prefixo `???`. Sem o objeto
+#' `metadadosDatabase` na sessão, o nome é usado como nome físico. Com `percAmostra` diferente
+#' de 100, lê a tabela `AMOSTRA_<percAmostra>_<TABELA>`. Com `schemaName`, a tabela é lida
+#' por `Id(schema, table)` (por exemplo, `SYS.USER_TABLES`).
 #'
-#' O acesso pelo DuckDB concentra a leitura em um único motor, independente da
-#' linguagem de orquestração, o que facilita uma futura migração do R para outra
-#' linguagem. Nesse modo, junções e agregações são executadas no DuckDB, e funções que
-#' gravam no Oracle por SQL do Oracle, como \code{\link{DbCreateTableMemoryFromQuery}},
-#' continuam a exigir o modo `"ROracle"`.
+#' Se a criação do cursor falha, a função remove `conexaoDB` do ambiente global e tenta
+#' uma única vez com uma conexão nova. A segunda falha é repassada ao chamador.
 #'
-#' Os hints do otimizador não são definidos aqui: são aplicados ao comando completo por
-#' \code{\link{DbHints}}. Com `"ROracle"`, se a criação da referência falhar, a conexão
-#' global `conexaoDB` é descartada e a operação é repetida com uma nova conexão.
+#' ::: {.callout-note}
+#' **ROracle como padrão:** a leitura do Oracle fica no ROracle para que o SQL gerado
+#' pelo \pkg{dbplyr} possa ser inspecionado com `show_query()`. Hints do Oracle entram
+#' no fim da sequência do \pkg{dbplyr}, pela `DbHints()`.
+#' :::
 #'
-#' @section Estrutura da Função:
-#' `r flow_embed(flow_view(Db, prefix = "##", code = FALSE, narrow = TRUE),
-#'   "Db_fluxo")`
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Db, code = FALSE), "Db")`
 #'
-#' @section Ciclo de Vida:
-#' Função em estágio homologado. Na versão 0.2.0 do projeto, os parâmetros de hint
-#' (`exibirHints`, `hintsON`, `hint*` e `hintsAdditional`) foram removidos em favor de
-#' \code{\link{DbHints}}, e foi incluída a opção `oracle_r`.
+#' @section Efeitos Colaterais:
+#' Com `exibirTabela = TRUE`, imprime no console o nome lido e, entre colchetes, o
+#' catálogo do DuckDB ou o prefixo do Oracle. Com `parSys$DbLog = TRUE`, registra a
+#' tabela do Oracle pela `Log()`. Pode recriar a conexão global `conexaoDB`.
 #'
-#' @section Funções Chamadas:
-#' `r flow_embed(flow_view_deps(Db, max_depth = 2, show_imports = "packages",
-#'   lines = FALSE), "Db_dependencias")`
+#' @param tableName Texto de comprimento 1. Nome da tabela. Com ponto,
+#'   `<catalogo>.<tabela>` ou `<catalogo>.<schema>.<tabela>` do DuckDB (catálogo vazio =
+#'   DuckDB local); sem ponto, nome físico, nome curto ou prefixo cadastrado da tabela do
+#'   Oracle.
+#' @param schemaName Texto de comprimento 1 ou `NULL` (padrão). Schema do Oracle, por
+#'   exemplo `"SYS"` para as visões `USER_*`. Ignorado no ramo do DuckDB.
+#' @param useDataMax Lógico (padrão `FALSE`). Mantido na assinatura; não é usado
+#'   no corpo atual da função.
+#' @param percAmostra Inteiro de 1 a 100 (padrão `100L`). Diferente de 100, lê a
+#'   tabela de amostra `AMOSTRA_<percAmostra>_<TABELA>` no Oracle.
+#' @param exibirTabela Lógico (padrão `TRUE`). Imprime no console o nome da tabela lida.
 #'
-#' @param tabela Caractere. Prefixo, nome lógico ou nome físico da tabela.
-#' @param useDataMax Lógico. Reservado; o valor não é utilizado pela implementação atual.
-#' @param percAmostra Inteiro entre 1 e 100. Percentual da tabela de amostra a ser
-#'   referenciada; com 100, usa a tabela completa.
-#' @param exibirTabela Lógico. Exibe no console o nome da tabela, o prefixo e a conexão.
+#' @param tabela Sinônimo de `tableName`, mantido para as chamadas antigas que usam
+#'   `Db(tabela = ...)`. Quando informado, substitui `tableName`.
+#' @return Objeto `tbl_lazy` do \pkg{dbplyr}: `tbl_duckdb_connection` no ramo do DuckDB ou
+#'   `tbl_OraConnection` no ramo do Oracle. A consulta só é executada no `collect()`,
+#'   `DbCollect()` ou `DbPull()`.
 #'
-#' @returns Objeto `tbl_lazy` (\pkg{dbplyr}) com a referência preguiçosa à tabela, na
-#'   conexão `ROracle` ou na conexão DuckDB (catálogo `ora`).
-#'
-#' @seealso \code{\link{DbHints}}, \code{\link{ConexaoDB}},
-#'   \code{\link{DuckdbConnection}}, \code{\link[dplyr]{tbl}}
+#' @seealso \code{\link[dplyr]{tbl}}, \code{\link[DBI]{Id}}, `DbHints()`, `DbCollect()`,
+#'   `DbPull()`, `DuckdbConnection()`, `ConexaoDB()`
 #'
 #' @references
-#' Oracle. Oracle Database 2 Day + Data Warehousing Guide 19c.
-#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/dwhsg/}
+#' DuckDB: Attach and Detach (catálogos anexados) e `duckdb_databases()`.
+#' \url{https://duckdb.org/docs/stable/sql/statements/attach}
 #'
-#' DuckDB. Oracle community extension.
-#' \url{https://duckdb.org/community_extensions/extensions/oracle.html}
+#' dbplyr: tabelas remotas e `Id()` com catálogo e schema.
+#' \url{https://dbplyr.tidyverse.org/reference/tbl.src_dbi.html}
+#'
+#' ROracle: interface DBI para o Oracle Database.
+#' \url{https://cran.r-project.org/package=ROracle}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
-#' # Acesso pelo ROracle (padrao)
-#' clientes <- Db("CLIENTE")
+#' # Tabela do Oracle pelo ROracle
+#' Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+#'   filter(TABLE_CODE == "TST001") |>
+#'   collect()
 #'
-#' # Acesso pelo DuckDB, com o Oracle anexado como ora
-#' options(oracle_r = "duckdb_oracle")
-#' clientes <- Db("CLIENTE")
+#' # Visão do dicionário no schema SYS
+#' Db(
+#'   tableName = "USER_TABLES",
+#'   schemaName = "SYS",
+#'   exibirTabela = FALSE
+#' )
+#'
+#' # Tabelas do DuckDB: catálogo dk, catálogo im, DuckDB local e schema próprio
+#' Db("dk.ML_SCORE")
+#' Db("im.CT_CONFIG_STORE")
+#' Db(".TABELA_LOCAL")
+#' Db("dk.INGESTION.TST_CONTA_TYPE")
+#'
+#' # Oracle com hints no fim da sequência
+#' Db("DI_INGEST_AUDIT") |>
+#'   filter(TABLE_CODE == "TST001") |>
+#'   DbHints("PARALLEL(4)") |>
+#'   collect()
 #' }
 #'
-#' @importFrom cli make_ansi_style style_underline
-#' @importFrom dbplyr in_schema
-#' @importFrom dplyr filter pull tbl
-#' @importFrom glue glue
-#' @importFrom stringr str_remove
 #' @export
 Db <- function(
-    tabela,
+    tableName,
+    schemaName = NULL,
     useDataMax = FALSE,
     percAmostra = 100L,
-    exibirTabela = TRUE
+    exibirTabela = TRUE,
+    tabela = NULL
 ){
 
-  ## Nome da tabela
+  ## Sinonimo antigo: Db(tabela = ...) equivale a Db(tableName = ...)
+  if(!is.null(tabela)){
+    tableName <- tabela
+  }
+
+  ## Nome com ponto: tabela do DuckDB em <catalogo>.<tabela> (schema main) ou
+  ## <catalogo>.<schema>.<tabela>; catalogo vazio e o DuckDB local
+  if(grepl(pattern = ".", x = tableName, fixed = TRUE)){
+
+    # Partes do nome separadas pelos pontos
+    nameParts <- stringi::stri_split_fixed(
+      str = tableName,
+      pattern = "."
+    )[[1L]]
+
+    # Com duas partes, o schema e main
+    if(length(nameParts) == 2L){
+      nameParts <- c(nameParts[1L], "main", nameParts[2L])
+    }
+
+    # Sem catalogo, o DuckDB local
+    if(nameParts[1L] == ""){
+      nameParts[1L] <- "memory"
+    }
+
+    # Catalogos anexados ao DuckDB
+    duckdbCatalogs <- DuckdbGetQuery(
+      "SELECT database_name FROM duckdb_databases()"
+    )$database_name
+
+    # Nome com catalogo, schema e tabela
+    hasThreeParts <- (length(nameParts) == 3L)
+
+    # Catalogo anexado ao DuckDB
+    isAttachedCatalog <- (nameParts[1L] %in% duckdbCatalogs)
+
+    # Schema e tabela informados
+    hasSchemaTable <- all(nameParts[-1L] != "")
+
+    ## Nome valido: le a tabela preguicosa do DuckDB
+    if(hasThreeParts && isAttachedCatalog && hasSchemaTable){
+
+      # Catalogo, schema e tabela
+      tableId <- DBI::Id(
+        catalog = nameParts[1L],
+        schema = nameParts[2L],
+        table = nameParts[3L]
+      )
+
+      # Tabela preguicosa do dbplyr
+      duckdbTable <- dplyr::tbl(
+        src = DuckdbConnection(),
+        from = tableId
+      )
+
+      # Exibe o nome da tabela com o catalogo
+      if(exibirTabela){
+        corTabela <- cli::make_ansi_style("#3ba1f5")
+        cat(
+          corTabela(glue::glue("  \u2570\u2500 {cli::style_underline(tableName)} [{nameParts[1L]}]")),
+          "\n",
+          sep = ""
+        )
+      }
+
+      # Retorna a tabela preguicosa do dbplyr
+      return(duckdbTable)
+    }
+
+    # Nome invalido para o DuckDB segue para o Oracle
+    cli::cli_warn(
+      "O nome {.val {tableName}} não aponta para o DuckDB; a leitura segue pelo Oracle."
+    )
+  }
+
+  ## Nome sem ponto ou invalido: tabela do Oracle pelo ROracle
+
   # Ajusta padrao
-  tabela <- toupper(tabela)
-  
+  tabela <- toupper(tableName)
+
   # Metadados do banco carregados na sessao; sem eles o nome recebido e o nome fisico
   hasMetadados <- exists("metadadosDatabase")
 
@@ -108,26 +219,26 @@ Db <- function(
 
     # Filtra e extrai a denominacao oficial da tabela baseada em metadados de prefixo
   } else if(tolower(tabela) %in% metadadosDatabase$NomesTabelas$Prefixo){
-    
+
     # Guarda o prefixo
     prefixo <- tabela
-    
+
     # Busca o nome
     tabela <- metadadosDatabase$NomesTabelas |>
       dplyr::filter(Prefixo == tolower(tabela)) |>
       dplyr::pull(Nome)
-    
+
     # Filtra a localizacao caso o padrao recebido seja explicitamente o nome da tabela
   } else if(tolower(tabela) %in% metadadosDatabase$NomesTabelas$Tabela){
-    
+
     # Guarda o prefixo
     prefixo <- tolower(stringr::str_remove(tabela, "BIG"))
-    
+
     # Busca o nome
     tabela <- metadadosDatabase$NomesTabelas |>
       dplyr::filter(Tabela == tolower(tabela)) |>
       dplyr::pull(Nome)
-    
+
   } else if(tabela %in% metadadosDatabase$NomesTabelas$Nome){
 
     # Busca o nome
@@ -136,52 +247,48 @@ Db <- function(
       dplyr::pull(Prefixo)
   } else {
     prefixo <- "???"
-  }   
-  
-  # Usa a tabela de amostra (AMOSTRA_<perc>_<tabela>) quando o percentual e menor que 100
+  }
+
+  # Configura nomenclatura do objeto fisico focado na parcela de amostragem volumetrica
   if(percAmostra != 100){
     tabela <- glue::glue("AMOSTRA_{percAmostra}_{tabela}")
   }
 
-  ## Conexao
-  # Modo de acesso ao Oracle definido pela opcao global oracle_r
-  modoOracle <- getOption("oracle_r", "ROracle")
-  if(!modoOracle %in% c("ROracle", "duckdb_oracle")){
-    stop("A opcao oracle_r deve ser 'ROracle' ou 'duckdb_oracle'.")
-  }
-
-  ## Referencia preguicosa
-  if(modoOracle == "duckdb_oracle"){
-    # Pelo DuckDB: tabela do Oracle no catalogo ora, anexado por DuckdbConnection()
-    conexaoTabela <- dplyr::tbl(DuckdbConnection(), dbplyr::in_schema("ora", tabela))
-  } else {
-    # Pelo ROracle: referencia direta a tabela no Oracle
-    conexaoTabela <- try(
-      expr = dplyr::tbl(ConexaoDB(), tabela),
-      silent = TRUE
+  # Origem da leitura: o nome da tabela, ou o schema e a tabela quando ha schema
+  tabelaOrigem <- tabela
+  comandoOrigem <- tabela
+  if(!is.null(schemaName)){
+    tabelaOrigem <- paste0(toupper(schemaName), ".", tabela)
+    comandoOrigem <- DBI::Id(
+      schema = toupper(schemaName),
+      table = tabela
     )
-    # Em falha, descarta a conexao global e tenta novamente com uma nova conexao
-    if(inherits(conexaoTabela, "try-error")){
-      suppressWarnings(rm(conexaoDB, envir = .GlobalEnv))
-      conexaoTabela <- dplyr::tbl(ConexaoDB(), tabela)
-    }
   }
 
-  ## Console e log
-  # Exibe no console o nome da tabela, o prefixo e a conexao, quando solicitado
+  # Compila estrutura do pipe abstrato e lanca cursor de captura remota contra Oracle
+  conexaoTabela <- try(
+    expr = dplyr::tbl(ConexaoDB(), comandoOrigem),
+    silent = TRUE
+  )
+
+  # Redireciona instabilidade da conexao primario via descarregamento de global env
+  if(inherits(conexaoTabela, "try-error")){
+    suppressWarnings(rm(conexaoDB, envir = .GlobalEnv))
+    conexaoTabela <- dplyr::tbl(ConexaoDB(), comandoOrigem)
+  }
+
+  # Exibe o nome da tabela com o prefixo
   if(exibirTabela){
     corTabela <- cli::make_ansi_style("#3ba1f5")
-    nomeExibido <- cli::style_underline(tabela)
-    textoTabela <- glue::glue("  \u2570\u2500 {nomeExibido} [{prefixo}] ({modoOracle})")
-    cat(corTabela(textoTabela), "\n", sep = "")
-  }
-  # Registra no log a tabela consultada, quando o log estiver ativo
-  if(parSys$DbLog){
-    Log("Tabela consultada: ", tabela)
+    cat(corTabela(glue::glue("  \u2570\u2500 {cli::style_underline(tabelaOrigem)} [{prefixo}]")), "\n", sep = "")
   }
 
-  ## Retorno
-  # Referencia preguicosa da tabela
+  # Trilha logs pre-configurados voltados para auditoria de acessos aos segmentos
+  if(parSys$DbLog){
+    Log("Tabela consultada: ", tabelaOrigem)
+  }
+
+  # Retorna query
   return(conexaoTabela)
 }
 ####
