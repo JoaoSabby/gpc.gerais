@@ -1,0 +1,2 @@
+# gpc.gerais
+Rotinas gerais
