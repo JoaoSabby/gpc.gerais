@@ -1,0 +1,86 @@
+/*
+#' @title Mantém In-Memory só as colunas escolhidas de uma tabela
+#'
+#' @description
+#' Habilita a tabela para o In-Memory Column Store e aplica `NO INMEMORY` em todas as
+#' colunas que não estão na lista informada, de modo que só as colunas escolhidas
+#' ocupem a memória.
+#'
+#' @details
+#' Bind variable: `:1` colunas que ficam na memória, separadas por vírgula (por
+#' exemplo, `DATA_REFERENCIA, SEQUENCIA_CLIENTE`); espaços e caixa são ignorados.
+#'
+#' As demais colunas vêm de `USER_TAB_COLUMNS` e entram num único `ALTER TABLE ... NO
+#' INMEMORY (...)`. Se todas as colunas estiverem na lista, só o primeiro `ALTER
+#' TABLE ... INMEMORY` é executado. Os comandos executados vão para `DBMS_OUTPUT`.
+#'
+#' @param tag_table_name Nome da tabela, em maiúsculas.
+#'
+#' @references
+#' Oracle. Database In-Memory Guide 19c: Specifying INMEMORY column clauses.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/inmem/populating-objects-in-memory.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+DECLARE
+    -- nome da tabela alvo e lista de colunas mantidas na memoria
+    p_nome_tabela      VARCHAR2(128) := '{{tag_table_name}}';
+    p_colunas_inmemory VARCHAR2(4000) := :1;
+    -- variavel clob para armazenar a instrucao final de alteracao da tabela
+    v_comando_ddl      CLOB;
+    -- variavel clob para concatenar as colunas que serao excluidas da memoria
+    v_lista_exclusao   CLOB;
+    -- variavel controladora para formatacao da virgula entre os nomes das colunas
+    v_separador        VARCHAR2(2) := '';
+    -- variavel contabilizadora para validar se existem colunas a serem excluidas
+    v_qtd_exclusao     NUMBER := 0;
+BEGIN
+    -- habilita a tabela para armazenamento inmemory como pre-requisito basico do oracle
+    v_comando_ddl := 'ALTER TABLE ' || UPPER(p_nome_tabela) || ' INMEMORY';
+    EXECUTE IMMEDIATE v_comando_ddl;
+
+    -- imprime a instrucao inicial gerada no console padrao para fins de auditoria
+    DBMS_OUTPUT.PUT_LINE(v_comando_ddl || ';');
+
+    -- inicia o cursor para buscar as colunas que nao estao na lista de excecoes informada
+    FOR c_col IN (
+        SELECT COLUMN_NAME
+          FROM USER_TAB_COLUMNS
+         WHERE TABLE_NAME = UPPER(p_nome_tabela)
+           AND COLUMN_NAME NOT IN (
+               -- expressao regular fatiando a string recebida e removendo espacos
+               SELECT TRIM(UPPER(REGEXP_SUBSTR(p_colunas_inmemory, '[^,]+', 1, LEVEL)))
+                 FROM DUAL
+              CONNECT BY REGEXP_SUBSTR(p_colunas_inmemory, '[^,]+', 1, LEVEL) IS NOT NULL
+           )
+         ORDER BY COLUMN_ID
+    ) LOOP
+        -- concatena o nome da coluna atual do laco na variavel clob de exclusao
+        v_lista_exclusao := v_lista_exclusao || v_separador || c_col.column_name;
+
+        -- reconfigura o separador textual para as proximas iteracoes do laco cursor
+        v_separador := ', ';
+
+        -- incrementa o contador de colunas processadas para a criacao da clausula final
+        v_qtd_exclusao := v_qtd_exclusao + 1;
+    END LOOP;
+
+    -- avalia se foram encontradas colunas qualificadas para aplicar a clausula estrutural
+    IF v_qtd_exclusao > 0 THEN
+        -- constroi a instrucao ddl completa mapeando o agrupamento de colunas indesejadas
+        v_comando_ddl := 'ALTER TABLE ' || UPPER(p_nome_tabela) ||
+                         ' NO INMEMORY (' || v_lista_exclusao || ')';
+
+        -- executa dinamicamente o comando de reconfiguracao logica no banco de dados
+        EXECUTE IMMEDIATE v_comando_ddl;
+
+        -- imprime a instrucao complementar no console para ratificar a exclusao em massa
+        DBMS_OUTPUT.PUT_LINE(v_comando_ddl || ';');
+    ELSE
+        -- imprime mensagem informativa caso todas as colunas sejam mantidas na area alocada
+        DBMS_OUTPUT.PUT_LINE('-- Nenhuma coluna qualificada para exclusao do INMEMORY.');
+    END IF;
+END;

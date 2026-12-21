@@ -1,0 +1,56 @@
+/*
+#' @title Estatísticas do cursor do CTAS para a auditoria de linhagem
+#'
+#' @description
+#' Retorna a linha do cursor do CTAS em `V$SQL` como um objeto JSON, com todas
+#' as colunas da view. Produz o nó `cursor_statistics` do contrato
+#' `GENERATE_FEATURE_LINEAGE`.
+#'
+#' @details
+#' O cursor é localizado em `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2`
+#' (`INSERT` da carga).
+#'
+#' Havendo mais de um cursor com a tag, é usado o de execução mais recente
+#' (`LAST_ACTIVE_TIME`).
+#'
+#' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); zero linhas
+#' quando o cursor não é localizado. As chaves do objeto são os nomes das
+#' colunas de `V$SQL`, em maiúsculas; colunas `RAW` aparecem em hexadecimal.
+#'
+#' Conteúdo principal: `SQL_ID`, `CHILD_NUMBER`, `ELAPSED_TIME` e `CPU_TIME`
+#' (microssegundos), esperas por classe (`USER_IO_WAIT_TIME`,
+#' `CONCURRENCY_WAIT_TIME`, `CLUSTER_WAIT_TIME`, `APPLICATION_WAIT_TIME`),
+#' leituras e escritas físicas, `DIRECT_WRITES`, `BUFFER_GETS`,
+#' `PX_SERVERS_EXECUTIONS`, `SHARABLE_MEM` e `ROWS_PROCESSED` (linhas gravadas
+#' pelo CTAS). Dispensa Diagnostics Pack e Tuning Pack.
+#'
+#' @param tag_id Identificador da carga gravado no comentário `/* PF_LINEAGE: ... */` do
+#'   `INSERT`, usado para localizar o cursor em `V$SQL`.
+#'
+#' @references
+#' Oracle. Database Reference 19c: V$SQL.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/V-SQL.html
+#'
+#' Oracle. Database SQL Language Reference 19c: JSON_OBJECT.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_OBJECT.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+WITH alvo AS (
+  -- Localiza o cursor do INSERT da carga pela tag do comentario PF_LINEAGE
+  SELECT sql_id, child_number
+    FROM v$sql
+   WHERE command_type = 2
+     AND sql_fulltext LIKE '%PF_LINEAGE: {{tag_id}} */%'
+   ORDER BY last_active_time DESC
+   FETCH FIRST 1 ROW ONLY
+)
+-- Totais do cursor: tempo, CPU, esperas, I/O, memoria do cursor e linhas
+SELECT JSON_OBJECT(q.* RETURNING CLOB) AS node_content
+  FROM v$sql q
+  JOIN alvo a
+    ON a.sql_id = q.sql_id
+   AND a.child_number = q.child_number

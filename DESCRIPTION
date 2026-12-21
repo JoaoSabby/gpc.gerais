@@ -1,0 +1,23 @@
+Package: gpc.gerais
+Title: Funções e Templates SQL Compartilhados pelos Projetos GPC
+Version: 0.1.0
+Authors@R: person("João B. G.", "de Brito", role = c("aut", "cre"), email = "trocar.pelo.email@exemplo.invalid")
+Description: Funções R e templates SQL usados por todos os projetos GPC (ingestion,
+    predictive_factory e demais). Uma única cópia versionada substitui as pastas
+    gpc.gerais e gpc.templates copiadas em cada projeto.
+License: file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    DBI, ROracle, bit64, cli, collapse, compiler, crew, data.table, dbplyr, dplyr,
+    duckdb, glue, grDevices, graphics, jsonlite, logger, lubridate, magrittr,
+    methods, parallel, purrr, rlang, stats, stringr, tibble, tidyr, tools,
+    utils
+Suggests:
+    DiagrammeR, GMDH, NbClust, RCurl, Rcpp, RcppParallel, arrow, caret, cheapr,
+    cluster, conflicted, corrplot, crayon, devtools, dials, digest, duckplyr,
+    filelock, forcats, fs, fst, furrr, future, generics, ggplot2, gmodels, ini,
+    lobstr, openxlsx, options, pROC, pacman, parallelly, parsnip, pkgload,
+    plotly, pracma, prettyunits, processx, progress, progressr, qs2, readr,
+    recipes, redux, remotes, rsample, rstudioapi, snakecase, snow, stringi,
+    targets, tictoc, tune, utf8, withr, workflows, yardstick, zip

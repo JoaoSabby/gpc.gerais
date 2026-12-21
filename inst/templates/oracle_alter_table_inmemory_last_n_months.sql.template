@@ -1,0 +1,79 @@
+/*
+#' @title Mantém In-Memory só as N partições mais recentes de uma tabela
+#'
+#' @description
+#' Em tabela particionada por `DATA_REFERENCIA`, habilita `INMEMORY MEMCOMPRESS FOR
+#' QUERY HIGH PRIORITY HIGH` nas N partições mais recentes e aplica `NO INMEMORY` nas
+#' demais, liberando a memória ocupada pelas partições antigas.
+#'
+#' @details
+#' Bind variable: `:1` número de partições mais recentes que ficam na memória
+#' (inteiro; com partição mensal, é o número de meses).
+#'
+#' A ordem cronológica vem de `PARTITION_POSITION` em `USER_TAB_PARTITIONS`. Só são
+#' alteradas as partições cujo estado precisa mudar. Se a tabela não for
+#' particionada por `DATA_REFERENCIA`, o bloco termina sem alterar nada.
+#'
+#' @param tag_table_name Nome da tabela, em maiúsculas.
+#'
+#' @references
+#' Oracle. Database In-Memory Guide 19c: Enabling Objects for In-Memory Population.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/inmem/populating-objects-in-memory.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+DECLARE
+  v_tabela_alvo       VARCHAR2(128) := '{{tag_table_name}}';
+  v_qtd_particao_data NUMBER := 0;
+  v_sql_dinamico      VARCHAR2(1000);
+  v_qtd_particao_memoria NUMBER := :1;
+BEGIN
+  -- consulta o dicionario de dados para validar se a tabela informada na variavel
+  -- possui particionamento fisico baseado na coluna especificada
+  SELECT COUNT(1)
+    INTO v_qtd_particao_data
+    FROM USER_PART_KEY_COLUMNS
+   WHERE NAME = v_tabela_alvo
+     AND OBJECT_TYPE = 'TABLE'
+     AND COLUMN_NAME = 'DATA_REFERENCIA';
+
+  -- encerra a execucao silenciosamente preservando a infraestrutura atual caso a
+  -- chave de particionamento exigida nao seja encontrada
+  IF v_qtd_particao_data = 0 THEN
+    RETURN;
+  END IF;
+
+  -- executa varredura nas particoes da tabela identificada e estabelece a ordenacao
+  -- decrescente utilizando a posicao fisica como indicador cronologico
+  FOR r_particao IN (
+    SELECT
+      PARTITION_NAME,
+      INMEMORY,
+      ROW_NUMBER() OVER (ORDER BY PARTITION_POSITION DESC) AS ordem_recente
+    FROM USER_TAB_PARTITIONS
+    WHERE TABLE_NAME = v_tabela_alvo
+  ) LOOP
+    IF r_particao.ordem_recente <= v_qtd_particao_memoria THEN
+      -- aciona a materializacao colunar vetorial para os segmentos mais recentes
+      -- a funcao nvl trata retornos nulos caso a propriedade nao esteja mapeada
+      IF NVL(r_particao.inmemory, 'DISABLED') != 'ENABLED' THEN
+        v_sql_dinamico := 'ALTER TABLE ' || v_tabela_alvo || ' MODIFY PARTITION ' ||
+                          r_particao.partition_name ||
+                          ' INMEMORY MEMCOMPRESS FOR QUERY HIGH PRIORITY HIGH';
+        EXECUTE IMMEDIATE v_sql_dinamico;
+      END IF;
+    ELSE
+      -- efetua o expurgo da memoria sga e restringe ao armazenamento em disco as
+      -- particoes que ultrapassaram o limite cronologico de acesso quente
+      IF NVL(r_particao.inmemory, 'DISABLED') = 'ENABLED' THEN
+        v_sql_dinamico := 'ALTER TABLE ' || v_tabela_alvo || ' MODIFY PARTITION ' ||
+                          r_particao.partition_name ||
+                          ' NO INMEMORY';
+        EXECUTE IMMEDIATE v_sql_dinamico;
+      END IF;
+    END IF;
+  END LOOP;
+END;

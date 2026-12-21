@@ -1,0 +1,206 @@
+/*
+#' @title Sugere o DDL de uma tabela com os tipos ajustados aos dados
+#'
+#' @description
+#' Lê os dados de cada coluna da tabela e gera, em `DBMS_OUTPUT`, um `CREATE TABLE
+#' <tabela>_OTIMIZADA` com o tipo mais enxuto para cada coluna, seguido dos `ALTER
+#' TABLE ... ADD CONSTRAINT` de checagem. Não cria nem altera objetos.
+#'
+#' @details
+#' Regras por coluna: texto com tamanho único vira `CHAR(n BYTE)` e com tamanho
+#' variável `VARCHAR2(n BYTE)`, com `n` igual ao maior tamanho encontrado; número com
+#' casas decimais vira `BINARY_FLOAT`; inteiro só com 0 e 1 vira `NUMBER(1)` com
+#' `CHECK (coluna IN (0, 1))`; inteiro sem nulos, zeros nem negativos vira `NUMBER(p)`
+#' com `CHECK (coluna > 0)`; os demais inteiros viram `NUMBER(p)`, com `p` igual ao
+#' maior número de dígitos. Coluna sem nulos recebe `NOT NULL`; as demais,
+#' `DEFAULT NULL`. Outros tipos (datas, LOBs) mantêm o tipo original.
+#'
+#' Cada coluna gera de duas a três varreduras completas da tabela: em tabela grande,
+#' rode sobre uma amostra. A saída vai para `DBMS_OUTPUT`, que precisa estar
+#' habilitado no cliente; `BINARY_FLOAT` tem cerca de sete dígitos de precisão, por
+#' isso confira as colunas monetárias antes de aceitar a sugestão.
+#'
+#' @param tag_table_name Nome da tabela analisada, em maiúsculas.
+#'
+#' @references
+#' Oracle. SQL Language Reference 19c: Data Types.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Data-Types.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+DECLARE
+  -- Variavel recebendo o nome da tabela base para analise no esquema
+  v_nome_tabela                        VARCHAR2(128) := '{{tag_table_name}}';
+  -- Variavel armazenando instrucoes sql dinamicas durante a execucao
+  v_sql_dinamico                       VARCHAR2(32767);
+  -- Variavel clob para concatenar o comando estrutural de criacao da tabela
+  v_ddl_gerado                         CLOB;
+  -- Variavel clob para acumular as alteracoes de constraints apos a criacao
+  v_ddl_constraints                    CLOB;
+  -- Variavel contabilizando registros nulos presentes na coluna
+  v_qtd_nulos                          NUMBER;
+  -- Variavel contabilizando a cardinalidade de registros unicos da coluna
+  v_qtd_distintos                      NUMBER;
+  -- Variavel indicando o menor tamanho em bytes encontrado para os textos
+  v_tamanho_min                        NUMBER;
+  -- Variavel indicando o maior tamanho em bytes encontrado para os textos
+  v_tamanho_max                        NUMBER;
+  -- Variavel registrando ocorrencias de numeros estritamente negativos
+  v_qtd_negativos                      NUMBER;
+  -- Variavel registrando ocorrencias do numero zero absoluto
+  v_qtd_zeros                          NUMBER;
+  -- Variavel registrando ocorrencias de numeros com fracionamento ativo
+  v_qtd_decimais                       NUMBER;
+  -- Variavel mapeando o limite maximo da parte inteira de um numero
+  v_max_digitos_inteiros               NUMBER;
+  -- Variavel capturando o menor limite de valor numerico na coluna
+  v_val_min                            NUMBER;
+  -- Variavel capturando o maior limite de valor numerico na coluna
+  v_val_max                            NUMBER;
+  -- Variavel guardando temporariamente a definicao do tipo de dado ideal
+  v_sugestao_tipo                      VARCHAR2(128);
+  -- Variavel armazenando a restricao de nulidade que acompanhara o tipo de dado
+  v_restricao_nulo                     VARCHAR2(20);
+  -- Variavel controlando a virgula separadora no layout de colunas no ddl
+  v_separador                          VARCHAR2(2) := ' ';
+  -- Variavel guardando o nome da nova entidade contendo o sufixo otimizado
+  v_tabela_nova                        VARCHAR2(128);
+  -- Variavel guardando o nome da coluna sem caracteres invalidos estruturais
+  v_nome_coluna_limpo                  VARCHAR2(128);
+BEGIN
+  -- Definicao do nome da tabela nova dispensando o uso de aspas ou espacos
+  v_tabela_nova := v_nome_tabela || '_OTIMIZADA';
+
+  -- Inicializacao da sintaxe base para a criacao da tabela
+  v_ddl_gerado := 'CREATE TABLE ' || v_tabela_nova || ' (' || CHR(10);
+
+  -- Laco de repeticao iterando nos metadados fisicos de todas as colunas
+  FOR c_col IN (
+    SELECT COLUMN_NAME, DATA_TYPE
+    FROM USER_TAB_COLUMNS
+    WHERE TABLE_NAME = UPPER(v_nome_tabela)
+    ORDER BY COLUMN_ID
+  ) LOOP
+
+    -- Limpeza do identificador removendo os caracteres nao alfanumericos para constraints
+    v_nome_coluna_limpo := REGEXP_REPLACE(c_col.column_name, '[^a-zA-Z0-9_]', '');
+
+    -- Atribuicao base do tipo de dado oriundo do dicionario original
+    v_sugestao_tipo := c_col.data_type;
+
+    -- Montagem do sql de checagem mantendo aspas duplas exclusivamente na analise interna
+    v_sql_dinamico := 'SELECT COUNT(*) - COUNT("' || c_col.column_name || '"), ' ||
+                      'COUNT(DISTINCT "' || c_col.column_name || '") ' ||
+                      'FROM ' || v_nome_tabela;
+
+    -- Disparo da query preenchendo as variaveis escalares com os resultados
+    EXECUTE IMMEDIATE v_sql_dinamico INTO v_qtd_nulos, v_qtd_distintos;
+
+    -- Avaliacao condicional definindo politicas de preenchimento obrigatorio
+    IF v_qtd_nulos = 0 THEN
+      -- Atribuicao da restricao de nao nulo para composicao direta na linha da coluna
+      v_restricao_nulo := ' NOT NULL';
+    ELSE
+      -- Atribuicao do padrao nulo para composicao direta na linha da coluna
+      v_restricao_nulo := ' DEFAULT NULL';
+    END IF;
+
+    -- Avaliacao dedicada ao processamento e ajuste de tipos textuais
+    IF c_col.data_type IN ('VARCHAR2', 'CHAR') THEN
+      -- Construcao da instrucao capturando limites e variancias do string com aspas
+      v_sql_dinamico := 'SELECT NVL(MIN(LENGTH("' || c_col.column_name || '")), 0), ' ||
+                        'NVL(MAX(LENGTH("' || c_col.column_name || '")), 0) ' ||
+                        'FROM ' || v_nome_tabela;
+
+      -- Execucao da busca parametrizando o consumo real de armazenamento
+      EXECUTE IMMEDIATE v_sql_dinamico INTO v_tamanho_min, v_tamanho_max;
+
+      -- Validacao alocando precisao fixa se margens forem totalmente simetricas
+      IF v_tamanho_min = v_tamanho_max AND v_tamanho_max > 0 THEN
+        -- Sugestao aplicando o data type char fixado na volumetria detectada
+        v_sugestao_tipo := 'CHAR(' || v_tamanho_max || ' BYTE)';
+
+      -- Validacao acomodando o uso de modelo variante conforme os registros
+      ELSIF v_tamanho_max > 0 THEN
+        -- Sugestao aplicando o data type varchar2 flexivel com teto maximo
+        v_sugestao_tipo := 'VARCHAR2(' || v_tamanho_max || ' BYTE)';
+      END IF;
+
+    -- Avaliacao dedicada ao tratamento quantitativo e classificacao matematica
+    ELSIF c_col.data_type = 'NUMBER' THEN
+      -- Construcao da pesquisa de assinaturas estatisticas mantendo isolamento de escopo
+      v_sql_dinamico := 'SELECT ' ||
+        'COUNT(CASE WHEN "' || c_col.column_name || '" < 0 THEN 1 END), ' ||
+        'COUNT(CASE WHEN "' || c_col.column_name || '" = 0 THEN 1 END), ' ||
+        'COUNT(CASE WHEN TRUNC("' || c_col.column_name || '") <> ' ||
+        '"' || c_col.column_name || '" THEN 1 END), ' ||
+        'NVL(MAX(LENGTH(TO_CHAR(TRUNC(ABS("' || c_col.column_name || '"))))), 0) ' ||
+        'FROM ' || v_nome_tabela;
+
+      -- Execucao agrupando contadores primarios para decisoes processuais
+      EXECUTE IMMEDIATE v_sql_dinamico INTO
+        v_qtd_negativos, v_qtd_zeros, v_qtd_decimais, v_max_digitos_inteiros;
+
+      -- Analise detectando ocorrencia de casas decimais para definicao de tipo
+      IF v_qtd_decimais > 0 THEN
+        -- Atribuicao compulsoria de precisao flutuante melhorando processamento
+        v_sugestao_tipo := 'BINARY_FLOAT';
+
+      ELSE
+        -- Estrategia ramificada tratando estritamente de valores inteiros
+        v_sql_dinamico := 'SELECT NVL(MIN("' || c_col.column_name || '"), 0), ' ||
+                          'NVL(MAX("' || c_col.column_name || '"), 0) ' ||
+                          'FROM ' || v_nome_tabela;
+
+        -- Disparo da medicao para balizamento inferior e superior dos dados
+        EXECUTE IMMEDIATE v_sql_dinamico INTO v_val_min, v_val_max;
+
+        -- Condicional filtrando comportamento semelhante a flag binaria booleana
+        IF v_qtd_distintos <= 2 AND v_val_min >= 0 AND v_val_max <= 1 THEN
+          -- Atribuicao otimizada reduzindo tamanho para mapeamento zero ou um
+          v_sugestao_tipo := 'NUMBER(1)';
+
+          -- Criacao de constraint resguardando flag binaria sem utilizacao de aspas no ddl
+          v_ddl_constraints := v_ddl_constraints || 'ALTER TABLE ' || v_tabela_nova ||
+                               ' ADD CONSTRAINT CK_' || v_tabela_nova || '_' ||
+                               v_nome_coluna_limpo || ' CHECK (' || c_col.column_name ||
+                               ' IN (0, 1));' || CHR(10);
+
+        -- Condicional filtrando presenca de chaves unicamente positivas
+        ELSIF v_qtd_negativos = 0 AND v_qtd_zeros = 0 AND v_qtd_nulos = 0 THEN
+          -- Parametrizacao ajustando limite sem presenca de decimais ou sinais
+          v_sugestao_tipo := 'NUMBER(' || v_max_digitos_inteiros || ')';
+
+          -- Criacao de constraint mitigando recebimento zero sem aspas no retorno textual
+          v_ddl_constraints := v_ddl_constraints || 'ALTER TABLE ' || v_tabela_nova ||
+                               ' ADD CONSTRAINT CK_' || v_tabela_nova || '_' ||
+                               v_nome_coluna_limpo || ' CHECK (' || c_col.column_name ||
+                               ' > 0);' || CHR(10);
+        ELSE
+          -- Resolucao padrao dimensionada para uso numerico de forma generalista
+          v_sugestao_tipo := 'NUMBER(' || v_max_digitos_inteiros || ')';
+        END IF;
+      END IF;
+    END IF;
+
+    -- Agrupamento do relatorio formatando o nome da coluna no inicio da posicao tres
+    -- O tipo de dado e alinhado na posicao quarenta atraves da funcao rpad
+    -- A restricao de nulidade e concatenada logo apos a declaracao do tipo de dado
+    v_ddl_gerado := v_ddl_gerado || v_separador || CHR(10) ||
+                    '  ' || RPAD(c_col.column_name, 37) || v_sugestao_tipo ||
+                    v_restricao_nulo;
+
+    -- Redefinicao logica da formatacao separadora preservando integridade sql
+    v_separador := ',';
+
+  END LOOP;
+
+  -- Finalizacao do laco concluindo parenteses de agrupamento do script final
+  v_ddl_gerado := v_ddl_gerado || CHR(10) || ');' || CHR(10);
+
+  -- Saida de dados unificando a construcao tabelar ao pacote de alter tables
+  DBMS_OUTPUT.PUT_LINE(v_ddl_gerado || v_ddl_constraints);
+END;

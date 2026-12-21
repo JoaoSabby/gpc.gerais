@@ -1,0 +1,40 @@
+/*
+#' @title Teste de unicidade de colunas candidatas a chave de uma tabela
+#'
+#' @description
+#' Conta as linhas da tabela e as combinações distintas das colunas candidatas e
+#' devolve o percentual de linhas excedentes. Percentual zero indica que as colunas
+#' identificam cada linha e podem formar chave primária ou índice único.
+#'
+#' @details
+#' Saída: uma linha com `TOTAL_ABSOLUTO`, `TOTAL_DISTINTO` e `PERCENTUAL_DUPLICADO`,
+#' calculado como \eqn{(total / distinto - 1) \times 100}, em quatro casas. Tabela
+#' vazia devolve percentual nulo. A consulta lê a tabela inteira duas vezes; em
+#' tabela grande, prefira rodar fora do horário de carga.
+#'
+#' @param tag_table_name Nome da tabela analisada, em maiúsculas (por exemplo,
+#'   `MTB_EFETIVO_MENSAL`).
+#' @param tag_column_names Colunas candidatas, separadas por vírgula (por exemplo,
+#'   `DATA_REFERENCIA, SEQUENCIA_CLIENTE, COD_CONTA_BIB`).
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Total de linhas contra combinacoes distintas das colunas candidatas
+WITH TOTAIS AS (
+  SELECT
+    (SELECT COUNT(1) FROM {{tag_table_name}}) AS TOTAL_ABSOLUTO,
+    (SELECT COUNT(1)
+       FROM (SELECT DISTINCT {{tag_column_names}} FROM {{tag_table_name}})) AS TOTAL_DISTINTO
+  FROM DUAL
+)
+SELECT
+  TOTAL_ABSOLUTO,
+  TOTAL_DISTINTO,
+  ROUND(((TOTAL_ABSOLUTO / NULLIF(TOTAL_DISTINTO, 0)) - 1) * 100, 4) AS PERCENTUAL_DUPLICADO
+FROM TOTAIS

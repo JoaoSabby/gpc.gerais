@@ -1,0 +1,31 @@
+/*
+#' @title Tamanho ocupado pelas tabelas do usuário da sessão
+#'
+#' @description
+#' Soma os bytes dos segmentos de tabela, partição e subpartição de `USER_SEGMENTS`
+#' e devolve o tamanho de cada tabela em KB, MB e GB, da maior para a menor.
+#'
+#' @details
+#' Tabelas na lixeira (`BIN$`) ficam de fora. Índices e LOBs não entram na soma,
+#' porque são segmentos de outro tipo. Os tamanhos são arredondados em quatro casas.
+#'
+#' @references
+#' Oracle. Database Reference 19c: USER_SEGMENTS.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/USER_SEGMENTS.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Tamanho por tabela somando os segmentos de dados
+SELECT
+  SEGMENT_NAME AS TABLE_NAME,
+  ROUND(SUM(BYTES) / 1024, 4) AS SIZE_KB,
+  ROUND(SUM(BYTES) / POWER(1024, 2), 4) AS SIZE_MB,
+  ROUND(SUM(BYTES) / POWER(1024, 3), 4) AS SIZE_GB
+FROM USER_SEGMENTS
+WHERE SEGMENT_TYPE IN ('TABLE', 'TABLE PARTITION', 'TABLE SUBPARTITION')
+  AND SEGMENT_NAME NOT LIKE 'BIN$%'
+GROUP BY SEGMENT_NAME
+ORDER BY SIZE_MB DESC

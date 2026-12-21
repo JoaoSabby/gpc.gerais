@@ -1,0 +1,104 @@
+/*
+#' @title Copia uma tabela para `<tabela>_NEW`, um mês de `DATA_REFERENCIA` por vez
+#'
+#' @description
+#' Insere em `<tabela>_NEW` todas as linhas da tabela de origem, mês a mês de
+#' `DATA_REFERENCIA`, com carga direta (`APPEND`) e paralela, e grava após cada mês.
+#' Serve para reconstruir uma tabela grande (nova partição, compressão ou tipos)
+#' sem um único `INSERT` gigante.
+#'
+#' @details
+#' A tabela de destino `<tabela>_NEW` precisa existir com as mesmas colunas, na mesma
+#' ordem. O intervalo vai do mês da menor até a maior `DATA_REFERENCIA` da origem; a
+#' data de cada mês entra no `INSERT` por bind variable interna (`USING`). O bloco
+#' habilita `PARALLEL DML` e `PARALLEL QUERY` na sessão antes do laço, por isso não
+#' pode haver transação aberta ao executá-lo. Em erro, desfaz o mês corrente e
+#' repassa a exceção; os meses já gravados permanecem.
+#'
+#' Pressupõe uma data por mês em `DATA_REFERENCIA` (primeiro dia do mês): datas com
+#' outro dia não são copiadas.
+#'
+#' @param tag_table_name Nome da tabela de origem, em maiúsculas.
+#' @param tag_parallel_degree Grau de paralelismo dos hints `PARALLEL` (inteiro, por
+#'   exemplo `4`).
+#'
+#' @references
+#' Oracle. VLDB and Partitioning Guide 19c: Parallel DML.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/types-parallelism.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+DECLARE
+    -- definicao da tabela de origem dos dados para o processamento iterativo
+    nome_tabela_origem VARCHAR2(128) := '{{tag_table_name}}';
+
+    -- definicao da tabela de destino que recebera os dados transferidos
+    nome_tabela_destino VARCHAR2(128);
+
+    -- variavel que armazena a instrucao sql dinamica em tempo de execucao
+    comando_sql VARCHAR2(32767);
+
+    -- variaveis para controle cronologico do laco de repeticao de carga
+    data_atual DATE;
+    data_final DATE;
+
+    -- armazenamento do volume de dados trafegados em cada ciclo do processamento
+    qtd_registros_mes NUMBER;
+BEGIN
+    -- habilita paralelismo de DML e de consulta na sessao
+    EXECUTE IMMEDIATE 'ALTER SESSION ENABLE PARALLEL DML';
+    EXECUTE IMMEDIATE 'ALTER SESSION ENABLE PARALLEL QUERY';
+
+    -- concatenacao do sufixo para determinacao da tabela que recebera o insert
+    nome_tabela_destino := nome_tabela_origem || '_NEW';
+
+    -- extracao dos limites temporais iniciais e finais para delimitacao do laco
+    comando_sql := 'SELECT MIN(DATA_REFERENCIA), MAX(DATA_REFERENCIA) FROM '
+      || nome_tabela_origem;
+
+    EXECUTE IMMEDIATE comando_sql INTO data_atual, data_final;
+
+    -- truncamento da data inicial garantindo a integridade do avanco iterativo
+    data_atual := TRUNC(data_atual, 'MM');
+
+    WHILE data_atual <= data_final LOOP
+
+        -- construcao da instrucao de insercao com o nucleo de otimizacao extrema
+        -- append: forca gravacao direta nos datafiles suprimindo buffer cache e redo
+        -- parallel: distribui a carga de escrita e leitura simultaneamente
+        -- full: induz operacao sequencial contigua no disco otimizando o throughput
+        comando_sql := 'INSERT /*+ APPEND PARALLEL(' || nome_tabela_destino ||
+                       ', {{tag_parallel_degree}}) */ ' ||
+                       'INTO ' || nome_tabela_destino || ' ' ||
+                       'SELECT /*+ FULL(' || nome_tabela_origem ||
+                       ') PARALLEL(' || nome_tabela_origem || ', {{tag_parallel_degree}}) */ * ' ||
+                       'FROM ' || nome_tabela_origem || ' ' ||
+                       'WHERE DATA_REFERENCIA = :data_atual';
+
+        -- disparo da execucao dinamica injetando a data de controle mensal
+        EXECUTE IMMEDIATE comando_sql USING data_atual;
+
+        qtd_registros_mes := SQL%ROWCOUNT;
+
+        -- liberacao compulsoria do bloqueio de segmento exigida pelo hint append
+        COMMIT;
+
+        -- registro do log estruturado no buffer da aplicacao cliente
+        DBMS_OUTPUT.PUT_LINE('Processado mes ' || TO_CHAR(data_atual, 'MM/YYYY') ||
+                             ' com ' || TO_CHAR(qtd_registros_mes) || ' registros na ' ||
+                             nome_tabela_destino);
+
+        -- adicao parametrizada de trinta ou trinta e um dias para avanco iterativo
+        data_atual := ADD_MONTHS(data_atual, 1);
+
+    END LOOP;
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            -- protecao contra bloqueios persistentes em caso de falha de execucao isolada
+            ROLLBACK;
+            RAISE;
+END;

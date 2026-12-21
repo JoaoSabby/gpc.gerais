@@ -1,0 +1,53 @@
+/*
+#' @title Chaves estrangeiras visíveis ao usuário da sessão
+#'
+#' @description
+#' Lista as chaves estrangeiras de `ALL_CONSTRAINTS`, com a tabela e a coluna de
+#' origem, a tabela e a coluna referenciadas, a regra de exclusão e o estado da
+#' constraint. Lida por `DbTableConstraintForeignKey()`.
+#'
+#' @details
+#' Uma linha por coluna de cada chave estrangeira; chaves compostas geram uma linha
+#' por posição. `CASCADE_RULE` traz `NO_ACTION`, `DELETE` ou `NULL` (texto, e não o
+#' valor nulo do SQL). `ENABLE_FLAG` e `VALIDATE_FLAG` valem 1 quando a constraint
+#' está habilitada ou validada e 0 nos demais casos. Só consulta o dicionário de
+#' dados; não cria nem altera objetos.
+#'
+#' @references
+#' Oracle. Database Reference 19c: ALL_CONSTRAINTS.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Chaves estrangeiras com colunas de origem e de destino
+SELECT
+  FK.TABLE_NAME AS TABLE_NAME,
+  FK.CONSTRAINT_NAME AS FK_NAME,
+  FKC.COLUMN_NAME AS COLUMN_NAME,
+  PK.TABLE_NAME AS REFERENCED_TABLE,
+  PKC.COLUMN_NAME AS REFERENCED_COLUMN,
+  CASE FK.DELETE_RULE
+    WHEN 'NO ACTION' THEN 'NO_ACTION'
+    WHEN 'CASCADE'   THEN 'DELETE'
+    WHEN 'SET NULL'  THEN 'NULL'
+  END AS CASCADE_RULE,
+  CASE WHEN FK.STATUS = 'ENABLED' THEN 1 ELSE 0 END AS ENABLE_FLAG,
+  CASE WHEN FK.VALIDATED = 'VALIDATED' THEN 1 ELSE 0 END AS VALIDATE_FLAG
+FROM ALL_CONSTRAINTS FK
+JOIN ALL_CONSTRAINTS PK
+  ON PK.OWNER = FK.R_OWNER
+ AND PK.CONSTRAINT_NAME = FK.R_CONSTRAINT_NAME
+JOIN ALL_CONS_COLUMNS FKC
+  ON FKC.OWNER = FK.OWNER
+ AND FKC.CONSTRAINT_NAME = FK.CONSTRAINT_NAME
+ AND FKC.TABLE_NAME = FK.TABLE_NAME
+JOIN ALL_CONS_COLUMNS PKC
+  ON PKC.OWNER = PK.OWNER
+ AND PKC.CONSTRAINT_NAME = PK.CONSTRAINT_NAME
+ AND PKC.TABLE_NAME = PK.TABLE_NAME
+ AND PKC.POSITION = FKC.POSITION
+WHERE FK.CONSTRAINT_TYPE = 'R'
+ORDER BY FK.TABLE_NAME, FK.CONSTRAINT_NAME, FKC.POSITION
