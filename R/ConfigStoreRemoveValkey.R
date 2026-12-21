@@ -39,6 +39,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreRemoveValkey <- function(configKey){
 
   ## Apaga a chave do hash e conta as chaves apagadas

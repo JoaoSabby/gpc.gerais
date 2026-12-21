@@ -37,6 +37,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreReset <- function(){
 
   ## Esvazia pela ferramenta definida em R_DB_KEY_VALUE

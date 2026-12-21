@@ -87,7 +87,7 @@ HookOuterOperation <- function(nodeCommand){
   ## Executa a chamada com o registro de erro no log
   LoggerPipelineBlock("Executa a chamada com o registro de erro no log")
   nodeResult <- eval(
-    expr = bquote(LoggerPipelineError(.(nodeCall))),
+    expr = bquote(gpc.gerais::LoggerPipelineError(.(nodeCall))),
     envir = parent.frame()
   )
 

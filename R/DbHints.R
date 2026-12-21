@@ -45,6 +45,9 @@
 #' `r flow_embed(flow_view_deps(DbHints, max_depth = 2, show_imports = "packages",
 #'   lines = FALSE), "DbHints_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DbHints, code = FALSE), "DbHints")`
+#'
 #' @param query Objeto `tbl_lazy` (\pkg{dbplyr}) com a consulta completa.
 #' @param hints Vetor de caracteres com os hints, sem os delimitadores `/*+` e `*/`; os
 #'   elementos são unidos por espaço (ex.: `c("PARALLEL(8)", "NO_MONITOR")`).
@@ -61,6 +64,9 @@
 #'
 #' Oracle. Oracle Database SQL Tuning Guide 19c: Influencing the Optimizer.
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/influencing-the-optimizer.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

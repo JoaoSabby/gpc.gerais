@@ -57,6 +57,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreReadDuckdb <- function(){
 
   ## Le todas as linhas do armazenamento; o erro do banco volta com a tabela

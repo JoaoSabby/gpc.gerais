@@ -160,7 +160,7 @@ LoggerPipelineStart <- function(){
 
   # Registro feito por worker do crew: PID diferente do da sessao principal do tar_make,
   # guardado no _targets.R
-  isWorker <- (Sys.getpid() != mainProcessId)
+  isWorker <- (Sys.getpid() != get0("mainProcessId", envir = globalenv(), ifnotfound = Sys.getpid()))
 
   # Campos do contexto antes dos campos de cada registro
   logger::log_formatter(function(..., .logcall = sys.call(), .topcall = sys.call(-1),

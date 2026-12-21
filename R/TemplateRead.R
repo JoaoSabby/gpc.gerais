@@ -16,7 +16,8 @@
 #' comentário de bloco `/* ... */` cujas linhas internas iniciam por `#'`. Esse
 #' cabeçalho é removido na leitura por dois motivos:
 #'
-#' 1. O cabeçalho contém a linha `{{< include /docs/authors.qmd >}}`, que seria
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'     interpretada como placeholder por `TemplateRender()`.
 #' 1. A documentação não precisa ser enviada ao banco de dados.
 #'
@@ -34,6 +35,9 @@
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(TemplateRead, code = FALSE),
 #'   "TemplateRead_fluxo")`
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(TemplateRead, code = FALSE), "TemplateRead")`
 #'
 #' @param fileTemplate Vetor de caracteres de comprimento 1 com o nome do
 #'   arquivo sem a extensão `.template` (ex.: `"oracle_query_execution_plan.sql"`).

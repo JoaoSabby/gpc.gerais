@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "Log_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Log, code = FALSE), "Log")`
+#'
 #' @param ... Partes da mensagem, concatenadas sem separador.
 #'
 #' @returns `NULL`, invisível. A função é chamada pelo efeito colateral.
@@ -30,6 +33,9 @@
 #' @references
 #' Barrett, T. et al. data.table: Extension of data.frame. fwrite.
 #' \url{https://rdatatable.gitlab.io/data.table/reference/fwrite.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -40,6 +40,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreRead <- function(){
 
   ## Le pela ferramenta definida em R_DB_KEY_VALUE

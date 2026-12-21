@@ -35,6 +35,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreResetValkey <- function(){
 
   ## Apaga o hash com todas as chaves

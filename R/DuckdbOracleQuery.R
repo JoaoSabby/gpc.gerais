@@ -25,6 +25,9 @@
 #' @section Ciclo de Vida:
 #' Função em estágio homologado.
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbOracleQuery, code = FALSE), "DuckdbOracleQuery")`
+#'
 #' @param querySQL Vetor de caracteres de comprimento 1 com uma consulta Oracle sem `;`
 #'   final.
 #'

@@ -34,6 +34,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "DuckdbCollect_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbCollect, code = FALSE), "DuckdbCollect")`
+#'
 #' @param query Consulta lazy do dbplyr; consultas de outras conexões são devolvidas
 #'   sem alteração.
 #'
@@ -43,6 +46,9 @@
 #' @seealso \code{\link[dplyr]{collect}}, \code{\link[dbplyr]{sql_render}}.
 #' @references
 #' DuckDB. Describe. \url{https://duckdb.org/docs/2.0/guides/meta/describe}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

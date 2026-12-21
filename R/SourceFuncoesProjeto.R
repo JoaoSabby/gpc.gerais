@@ -23,6 +23,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "SourceFuncoesProjeto_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(SourceFuncoesProjeto, code = FALSE), "SourceFuncoesProjeto")`
+#'
 #' @param projeto Caractere com o nome da pasta do projeto.
 #' @param compilar Lógico. Compila as funções. Padrão: opção `LoadCompileFunction`
 #'   ou `FALSE`.
@@ -34,6 +37,9 @@
 #' @references
 #' Tierney, L. A Byte Code Compiler for R.
 #' \url{https://homepage.stat.uiowa.edu/~luke/R/compiler/compiler.pdf}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

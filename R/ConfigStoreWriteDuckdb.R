@@ -74,6 +74,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreWriteDuckdb <- function(configKey, configValue){
 
   ## Escolhe a coluna do valor

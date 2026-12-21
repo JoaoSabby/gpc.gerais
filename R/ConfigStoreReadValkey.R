@@ -48,6 +48,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreReadValkey <- function(){
 
   ## Le todos os campos do hash; a resposta alterna chave e valor
@@ -67,7 +69,7 @@ ConfigStoreReadValkey <- function(){
   ## Converte cada valor ao objeto original
   configValues <- purrr::map(
     .x = hashContent[!isKeyPosition],
-    .f = bin_to_object
+    .f = redux::bin_to_object
   )
 
   ## Nomeia cada valor pela chave

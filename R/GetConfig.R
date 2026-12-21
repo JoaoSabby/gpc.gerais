@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "GetConfig_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(GetConfig, code = FALSE), "GetConfig")`
+#'
 #' @param configName Caractere com o nome da opção.
 #' @param default Valor retornado quando a opção não está definida. Padrão `NULL`.
 #'
@@ -31,6 +34,9 @@
 #' @references
 #' Kelkhoff, D. options: Simple, Consistent Package Options.
 #' \url{https://dgkf.github.io/options/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -1,11 +1,10 @@
-#' @title Execução de comando no DuckDB de teste
+#' @title Execução de comando no DuckDB
 #'
 #' @usage
 #' DuckdbExecute(querySQL)
 #'
 #' @description
-#' Versão de teste da função corporativa de `gpc.gerais`, usada somente no contêiner de
-#' `docker/compose.yaml`. Executa um comando SQL pela conexão de
+#' Executa um comando SQL pela conexão de
 #' \code{\link{DuckdbConnection}} e devolve o número de linhas afetadas.
 #'
 #' @details
@@ -20,13 +19,19 @@
 #' @section Funções chamadas:
 #' \code{\link{DuckdbConnection}}, \code{\link[DBI]{dbExecute}}.
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbExecute, code = FALSE), "DuckdbExecute")`
+#'
 #' @param querySQL Texto de comprimento 1 com um comando SQL do DuckDB.
 #'
 #' @returns Retorna invisivelmente o número de linhas afetadas.
 #'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
 #' @examples
 #' \dontrun{
-#' DuckdbExecute("CREATE TABLE qk.main.T AS SELECT 1 AS ID")
+#' DuckdbExecute("CREATE TABLE dk.main.T AS SELECT 1 AS ID")
 #' }
 #'
 #' @seealso \code{\link{DuckdbGetQuery}}

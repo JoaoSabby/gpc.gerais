@@ -45,6 +45,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreWrite <- function(configKey, configValue){
 
   ## Grava pela ferramenta definida em R_DB_KEY_VALUE

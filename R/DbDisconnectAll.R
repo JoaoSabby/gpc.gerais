@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "DbDisconnectAll_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DbDisconnectAll, code = FALSE), "DbDisconnectAll")`
+#'
 #' @returns `TRUE`, invisível.
 #'
 #' @seealso \code{\link{ConexaoDB}}, \code{\link[DBI]{dbDisconnect}}
@@ -28,6 +31,9 @@
 #' @references
 #' Mukhin, D.; James, D. A.; Luciani, J. ROracle: OCI Based Oracle Database Interface.
 #' \url{https://cran.r-project.org/package=ROracle}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
@@ -53,7 +59,7 @@ DbDisconnectAll <- function(){
   })
   
   # Limpa endereco de conexao
-  suppressWarnings(rm(conexaoDB, envir = .GlobalEnv))
+  suppressWarnings(rm(list = "conexaoDB", envir = globalenv()))
   
   # Retorna sucesso invisivel
   return(invisible(TRUE))

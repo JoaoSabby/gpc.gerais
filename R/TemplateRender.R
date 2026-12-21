@@ -28,6 +28,9 @@
 #' @section Funções Chamadas:
 #' \code{\link{TemplateRead}}, \code{\link[glue]{glue}}.
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(TemplateRender, code = FALSE), "TemplateRender")`
+#'
 #' @param fileTemplate Caractere de comprimento 1 com o nome do template, sem a extensão
 #'   `.template` (ex.: `"oracle_create_table_inmemory_from_query.sql"`).
 #' @param tagsTemplate Lista ou vetor nomeado com os valores dos marcadores; todos os
@@ -40,6 +43,9 @@
 #' @references
 #' Hester, J.; Bryan, J. glue: Interpreted String Literals.
 #' \url{https://glue.tidyverse.org/reference/glue.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

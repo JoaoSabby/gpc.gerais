@@ -30,6 +30,9 @@
 #' @section Ciclo de Vida:
 #' Função em estágio homologado.
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbOracleExecute, code = FALSE), "DuckdbOracleExecute")`
+#'
 #' @param querySQL Vetor de caracteres de comprimento 1 com um único comando Oracle sem
 #'   `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`.
 #'

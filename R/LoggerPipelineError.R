@@ -75,7 +75,7 @@ LoggerPipelineError <- function(nodeCommand){
       # Log do crew do worker: a saida padrao do worker e o arquivo do log; vazio na sessao
       # principal do tar_make, identificada pelo PID guardado no _targets.R
       crewLog <- ""
-      if(Sys.getpid() != mainProcessId){
+      if(Sys.getpid() != get0("mainProcessId", envir = globalenv(), ifnotfound = Sys.getpid())){
         crewLog <- Sys.readlink("/proc/self/fd/1")
       }
 

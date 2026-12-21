@@ -1,11 +1,10 @@
-#' @title Consulta ao DuckDB de teste
+#' @title Consulta ao DuckDB
 #'
 #' @usage
 #' DuckdbGetQuery(querySQL)
 #'
 #' @description
-#' Versão de teste da função corporativa de `gpc.gerais`, usada somente no contêiner de
-#' `docker/compose.yaml`. Executa uma consulta SQL pela conexão de
+#' Executa uma consulta SQL pela conexão de
 #' \code{\link{DuckdbConnection}} e devolve o resultado.
 #'
 #' @details
@@ -20,9 +19,15 @@
 #' @section Funções chamadas:
 #' \code{\link{DuckdbConnection}}, \code{\link[DBI]{dbGetQuery}}.
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbGetQuery, code = FALSE), "DuckdbGetQuery")`
+#'
 #' @param querySQL Texto de comprimento 1 com uma consulta SQL do DuckDB.
 #'
 #' @returns `data.frame` com o resultado da consulta.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -30,6 +30,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreResetDuckdb <- function(){
 
   ## Apaga todas as chaves

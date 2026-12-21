@@ -26,8 +26,11 @@
 #' pipeline (o principal e os workers `crew`) compartilham as mesmas tabelas. Os endereços
 #' completos, com a porta, vêm das variáveis de ambiente `QUACK_SERVER_ADDRESS_DK` e
 #' `QUACK_SERVER_ADDRESS_IM`, e o token, de `QUACK_SERVER_TOKEN`; nenhum token fica
-#' escrito no código. As credenciais do Oracle vêm de `parSys`, definido pelo
-#' `.Rprofile` corporativo.
+#' escrito no código. As credenciais do Oracle vêm das variáveis de ambiente
+#' `GPC_ORACLE_DB_USER` e `GPC_ORACLE_DB_PASS`, e o banco de `GPC_ORACLE_DB_NAME` (alias
+#' TNS) ou, sem ele, de `GPC_ORACLE_DB_HOST`, `GPC_ORACLE_DB_PORT` e `GPC_ORACLE_DB_SERV`
+#' (easy connect), lidas por
+#' \code{\link{ReadEnvironmentVariable}}.
 #'
 #' A conexão é guardada na opção `duckdbConnection` e na variável global de mesmo nome.
 #'
@@ -47,6 +50,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "DuckdbConnection_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbConnection, code = FALSE), "DuckdbConnection")`
+#'
 #' @param storagePath Caminho da pasta de trabalho do DuckDB, onde ficam os secrets
 #'   (padrão: variável de ambiente `DUCKDB_STORAGE_PATH`).
 #'
@@ -60,6 +66,9 @@
 #'
 #' DuckDB Foundation. Quack Remote Protocol.
 #' \url{https://duckdb.org/docs/current/quack/overview}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
@@ -75,6 +84,20 @@
 #'
 #' @export
 DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
+
+  # Credenciais do Oracle, lidas das variaveis de ambiente
+  oracleUser <- ReadEnvironmentVariable("GPC_ORACLE_DB_USER")
+  oraclePassword <- ReadEnvironmentVariable("GPC_ORACLE_DB_PASS")
+
+  # Banco Oracle: alias TNS em GPC_ORACLE_DB_NAME ou, sem ele, host:porta/servico (easy connect)
+  oracleDsn <- Sys.getenv("GPC_ORACLE_DB_NAME")
+  if(!nzchar(oracleDsn)){
+    oracleDsn <- stringr::str_c(
+      ReadEnvironmentVariable("GPC_ORACLE_DB_HOST"), ":",
+      ReadEnvironmentVariable("GPC_ORACLE_DB_PORT"), "/",
+      ReadEnvironmentVariable("GPC_ORACLE_DB_SERV")
+    )
+  }
   
   # Busca conexao ja existente
   duckdbConnection <- GetConfig("duckdbConnection")
@@ -196,9 +219,9 @@ DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
     statement = glue::glue("
       CREATE OR REPLACE TEMPORARY SECRET ORADUCK_CONNECTION (
         TYPE oraduck, 
-        USER {DBI::dbQuoteString(duckdbConnection, parSys$Username)}, 
-        PASSWORD {DBI::dbQuoteString(duckdbConnection, parSys$Password)}, 
-        DSN {DBI::dbQuoteString(duckdbConnection, parSys$Dbname)}
+        USER {DBI::dbQuoteString(duckdbConnection, oracleUser)}, 
+        PASSWORD {DBI::dbQuoteString(duckdbConnection, oraclePassword)}, 
+        DSN {DBI::dbQuoteString(duckdbConnection, oracleDsn)}
       )
     ")
   )
@@ -212,9 +235,9 @@ DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
     statement = glue::glue("
       CREATE OR REPLACE TEMPORARY SECRET ORACLE_CONNECTION (
         TYPE oracle, 
-        USER {DBI::dbQuoteString(duckdbConnection, parSys$Username)}, 
-        PASSWORD {DBI::dbQuoteString(duckdbConnection, parSys$Password)}, 
-        SERVICE {DBI::dbQuoteString(duckdbConnection, parSys$Dbname)},
+        USER {DBI::dbQuoteString(duckdbConnection, oracleUser)}, 
+        PASSWORD {DBI::dbQuoteString(duckdbConnection, oraclePassword)}, 
+        SERVICE {DBI::dbQuoteString(duckdbConnection, oracleDsn)},
         WALLET_PATH '{Sys.getenv('TNS_ADMIN')}'
       )
     ")

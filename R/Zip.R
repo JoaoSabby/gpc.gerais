@@ -41,6 +41,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "Zip_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Zip, code = FALSE), "Zip")`
+#'
 #' @param zipFile Caractere com o caminho do arquivo ZIP de saída.
 #' @param files Vetor de caracteres com os caminhos de arquivos e pastas a incluir.
 #'
@@ -57,6 +60,9 @@
 #' PKWARE. APPNOTE.TXT: .ZIP File Format Specification.
 #' \url{https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT}
 #'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
 #' @examples
 #' \dontrun{
 #' infoZip <- Zip("/tmp/modelo.zip", c("/dados/features.parquet", "/dados/modelos"))
@@ -68,9 +74,6 @@
 #' @importFrom progress progress_bar
 #' @export
 Zip <- function(zipFile, files){
-  
-  # Garante o pacote da barra de progresso
-  pacman::p_load(progress)
   
   # Validacao da existencia do binario 7-Zip otimizado
   bin7z <- "/opt/hpc/devtools/7z/latest/7zz"

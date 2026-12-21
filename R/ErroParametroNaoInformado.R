@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "ErroParametroNaoInformado_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ErroParametroNaoInformado, code = FALSE), "ErroParametroNaoInformado")`
+#'
 #' @param parametro Caractere com o nome do parâmetro ausente.
 #'
 #' @returns Não retorna: sempre gera erro com \code{\link[base]{stop}}.
@@ -30,6 +33,9 @@
 #' @references
 #' R Core Team. The R Base Package: stop.
 #' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/stop.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "Msg_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Msg, code = FALSE), "Msg")`
+#'
 #' @param ... Partes da mensagem, concatenadas sem separador.
 #' @param tipo Caractere: `"print"` (padrão) ou `"log"`.
 #'
@@ -31,6 +34,9 @@
 #' @references
 #' R Core Team. The R Base Package: cat.
 #' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/cat.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' Msg("Processamento concluido em ", 12, " segundos")

@@ -2,8 +2,8 @@
 #'
 #' @usage
 #' ValkeyConnection(socketPath = Sys.getenv(
-#'   "R_INGESTION_VALKEY_STORE",
-#'   "/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock"
+#'   x = "R_VALKEY_STORE",
+#'   unset = "/soft/bdq/data/ufrgs/gpc.valkey/Cache/valkey/run/valkey.sock"
 #' ))
 #'
 #' @description
@@ -39,8 +39,8 @@
 #' `r flow_embed(flow_view(ValkeyConnection, code = FALSE), "ValkeyConnection")`
 #'
 #' @param socketPath Texto escalar com o caminho do socket Unix do Valkey. O padrão é a
-#'   variável de ambiente `R_INGESTION_VALKEY_STORE` ou, se ela não estiver definida,
-#'   `/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock`. Só é usado quando
+#'   variável de ambiente `R_VALKEY_STORE` ou, se ela não estiver definida,
+#'   `/soft/bdq/data/ufrgs/gpc.valkey/Cache/valkey/run/valkey.sock`. Só é usado quando
 #'   uma conexão nova é aberta.
 #'
 #' @return Objeto `redis_api` do pacote `redux`, conectado ao Valkey, com um método para

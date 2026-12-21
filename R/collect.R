@@ -26,6 +26,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "collect_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(collect, code = FALSE), "collect")`
+#'
 #' @param x Consulta `tbl_lazy` (\pkg{dbplyr}) ou data frame.
 #' @param ... Ignorado; mantido por compatibilidade com o genérico `collect()`.
 #'
@@ -36,6 +39,9 @@
 #' @references
 #' Wickham, H. et al. dplyr: compute, collect e collapse.
 #' \url{https://dplyr.tidyverse.org/reference/compute.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

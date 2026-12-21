@@ -21,6 +21,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "ArquivoRdata_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ArquivoRdata, code = FALSE), "ArquivoRdata")`
+#'
 #' @param projeto Caractere com o nome da pasta do projeto.
 #' @param arquivo Caractere com o nome do arquivo, sem extensão.
 #' @param amostra Lógico. Indica se o arquivo corresponde a dados de amostra.
@@ -32,6 +35,9 @@
 #' @references
 #' R Core Team. The R Base Package: save.
 #' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -35,6 +35,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreRemoveDuckdb <- function(configKey){
 
   ## Apaga a chave e conta as linhas apagadas

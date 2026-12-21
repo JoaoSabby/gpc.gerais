@@ -56,7 +56,7 @@
 #'
 #' @section Efeitos Colaterais:
 #' Com `exibirTabela = TRUE`, imprime no console o nome lido e, entre colchetes, o
-#' catálogo do DuckDB ou o prefixo do Oracle. Com `parSys$DbLog = TRUE`, registra a
+#' catálogo do DuckDB ou o prefixo do Oracle. Com a variável de ambiente `GPC_ORACLE_LOG_QUERY=TRUE`, registra a
 #' tabela do Oracle pela `Log()`. Pode recriar a conexão global `conexaoDB`.
 #'
 #' @param tableName Texto de comprimento 1. Nome da tabela. Com ponto,
@@ -211,7 +211,8 @@ Db <- function(
   tabela <- toupper(tableName)
 
   # Metadados do banco carregados na sessao; sem eles o nome recebido e o nome fisico
-  hasMetadados <- exists("metadadosDatabase")
+  metadadosDatabase <- get0("metadadosDatabase", envir = globalenv())
+  hasMetadados <- !is.null(metadadosDatabase)
 
   # Sem metadados, nao ha prefixo a traduzir
   if(!hasMetadados){
@@ -273,7 +274,7 @@ Db <- function(
 
   # Redireciona instabilidade da conexao primario via descarregamento de global env
   if(inherits(conexaoTabela, "try-error")){
-    suppressWarnings(rm(conexaoDB, envir = .GlobalEnv))
+    suppressWarnings(rm(list = "conexaoDB", envir = globalenv()))
     conexaoTabela <- dplyr::tbl(ConexaoDB(), comandoOrigem)
   }
 
@@ -284,7 +285,7 @@ Db <- function(
   }
 
   # Trilha logs pre-configurados voltados para auditoria de acessos aos segmentos
-  if(parSys$DbLog){
+  if(isTRUE(as.logical(ReadEnvironmentVariable("GPC_ORACLE_LOG_QUERY")))){
     Log("Tabela consultada: ", tabelaOrigem)
   }
 

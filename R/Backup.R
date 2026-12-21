@@ -18,8 +18,8 @@
 #' em `/opt/hpc/R`, `/opt/hpc/R/rstudio`, `/opt/hpc/R/latest/lib64/R/bin` e os
 #' arquivos `.RDS` e de metadados do cache de `gpc.gerais`.
 #'
-#' O arquivo `Backup_AAAAMMDD.zip` é gravado em `<parSys$DirDados>Backup/` por
-#' \code{\link{Zip}} e copiado para `parSys$DirBackupProjetos`, substituindo um
+#' O arquivo `Backup_AAAAMMDD.zip` é gravado em `GPC_PATH_BACKUP` por
+#' \code{\link{Zip}} e copiado para `GPC_PATH_BACKUP_COPY`, substituindo um
 #' arquivo de mesmo nome.
 #'
 #' @section Estrutura da Função:
@@ -31,12 +31,18 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "Backup_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Backup, code = FALSE), "Backup")`
+#'
 #' @returns Valor retornado por \code{\link{Zip}}, invisível.
 #'
 #' @seealso \code{\link{BackupSetup}}, \code{\link{Recovery}}, \code{\link{Zip}}
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
@@ -127,7 +133,10 @@ Backup <- function(){
   listaArquivos <- unique(sort(c(listaArquivos, listaArquivos2)))
   
   # Monta nome do arquivo de backup
-  zipBackup <- paste0(parSys$DirDados, "Backup/Backup_", format(Sys.time(), '%Y%m%d'), ".zip")
+  zipBackup <- file.path(
+    ReadEnvironmentVariable("GPC_PATH_BACKUP"),
+    paste0("Backup_", format(Sys.time(), '%Y%m%d'), ".zip")
+  )
   
   # Compacta backup
   result <- Zip(
@@ -138,7 +147,7 @@ Backup <- function(){
   # Faz copia para backup
   file.copy(
     from = zipBackup,
-    to = parSys$DirBackupProjetos,
+    to = ReadEnvironmentVariable("GPC_PATH_BACKUP_COPY"),
     overwrite = TRUE,
     copy.mode = TRUE
   )

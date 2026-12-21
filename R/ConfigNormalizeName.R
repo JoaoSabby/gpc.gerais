@@ -53,6 +53,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigNormalizeName <- function(configKey){
 
   ## Aceita so texto escalar nao ausente

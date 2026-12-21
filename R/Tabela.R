@@ -22,6 +22,9 @@
 #'   show_imports = "packages", lines = FALSE),
 #'   "Tabela_dependencias")`
 #'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(Tabela, code = FALSE), "Tabela")`
+#'
 #' @param tabela Caractere com o nome lógico ou físico da tabela.
 #'
 #' @returns Lista com:
@@ -33,6 +36,9 @@
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
@@ -50,6 +56,9 @@ Tabela <- function(tabela){
     ErroParametroNaoInformado("tabela")
   }
   
+  # Metadados do banco guardados na sessao global
+  metadadosDatabase <- get0("metadadosDatabase", envir = globalenv())
+
   #### Processamento ####
 
   # Padroniza o nome logico com o prefixo big

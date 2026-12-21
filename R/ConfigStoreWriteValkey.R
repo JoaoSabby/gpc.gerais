@@ -46,6 +46,8 @@
 #' }
 #'
 #' @keywords internal
+#'
+#' @export
 ConfigStoreWriteValkey <- function(configKey, configValue){
 
   ## Grava ou substitui a chave no hash, com o valor serializado
