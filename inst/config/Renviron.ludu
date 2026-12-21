@@ -1,0 +1,75 @@
+# Cabecalho roxy2 das linhas 1 a 30 do arquivo original: pendente no backlog
+
+# Define diretorio central legado de logs do pipeline preditivo base
+R_DIR_LOG="/soft/bdq/log/ufrgs"
+DirLog="${R_DIR_LOG}"
+
+# Define diretorio central legado de dados consolidados do pipeline preditivo
+R_DIR_DATA="/soft/bdq/data/ufrgs"
+DirDados="${R_DIR_DATA}"
+
+# Define diretorio central legado de projetos e codigos fonte do pipeline preditivo
+R_DIR_PROJECT="/soft/bdq/link/ufrgs"
+DirProjetos="${R_DIR_PROJECT}"
+
+# Define diretorio central legado de arquivos templates para funcoes Template*
+R_DIR_TEMPLATE="/soft/bdq/link/ufrgs/gpc.templates"
+
+# Local da Biblioteca de pacotes R
+R_LIBS_USER="/dev/null"
+R_LIBS_SITE="/opt/hpc/R/library-latest"
+
+# Profile
+R_PROFILE_USER="/dev/null"
+R_PROFILE="/opt/hpc/R/etc/.Rprofile"
+
+# Makevars
+R_MAKEVARS_USER="/dev/null"
+R_MAKEVARS_SITE="/opt/hpc/R/etc/Makevars_router"
+R_MAKEVARS_LEVEL="001"
+
+# Exibe o nome da tabela e hints em consultas com a funcao Db("<TABLE_NAME>")
+R_DB_SHOW_TABLE="0"
+
+# Storage database file do Duckdb
+DUCKDB_STORAGE_PATH="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb"
+
+# Oracle: TRUE grava no log cada consulta executada pela Db(); FALSE nao grava
+GPC_ORACLE_LOG_QUERY=FALSE
+
+# Pasta onde estao os projetos
+GPC_PATH_PROJETOS="/soft/bdq/link/ufrgs"
+
+# Pasta onde a Backup() e a BackupSetup() gravam os backups
+GPC_PATH_BACKUP="/soft/bdq/data/ufrgs/Backup"
+
+# Pasta da copia de seguranca dos backups dos projetos
+GPC_PATH_BACKUP_COPY="/soft/bdq/backup/Projetos"
+
+# Pasta onde a LogExcecao() grava o log de erros
+GPC_PATH_LOG="/soft/bdq/log/ufrgs/log"
+
+# Oracle: servidor (host) do banco. Copia de ORACLE_DB_HOST
+GPC_ORACLE_DB_HOST=${ORACLE_DB_HOST}
+
+# Oracle: porta do listener. Copia de ORACLE_DB_PORT
+GPC_ORACLE_DB_PORT=${ORACLE_DB_PORT}
+
+# Oracle: nome do servico (service name). Copia de ORACLE_DB_SERV
+GPC_ORACLE_DB_SERV=${ORACLE_DB_SERV}
+
+# Oracle: schema dono das tabelas
+GPC_ORACLE_DB_SCHE="BDQ"
+
+# Oracle: usuario da conexao. Copia de ORACLE_DB_USER
+GPC_ORACLE_DB_USER=${ORACLE_DB_USER}
+
+# Oracle: senha do usuario. Copia de ORACLE_DB_PASS. Deixe o arquivo com chmod 600
+GPC_ORACLE_DB_PASS=${ORACLE_DB_PASS}
+
+# Oracle: alias TNS (tnsnames.ora); se preenchido, tem prioridade sobre host, porta e servico. Copia de ORACLE_DB_NAME
+GPC_ORACLE_DB_NAME=${ORACLE_DB_NAME}
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
+# END
+
