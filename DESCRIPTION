@@ -1,6 +1,6 @@
 Package: gpc.gerais
 Title: Funções e Templates SQL Compartilhados pelos Projetos GPC
-Version: 0.1.3
+Version: 0.1.4
 Authors@R: person("João B. G.", "de Brito", role = c("aut", "cre"), email = "trocar.pelo.email@exemplo.invalid")
 Description: Funções R e templates SQL usados por todos os projetos GPC (ingestion,
     predictive_factory e demais). Uma única cópia versionada substitui as pastas
@@ -11,10 +11,11 @@ Depends: R (>= 4.1.0)
 Imports:
     DBI, ROracle, bit64, cli, collapse, compiler, crew, data.table, dbplyr, dplyr,
     duckdb, glue, grDevices, graphics, jsonlite, logger, lubridate, magrittr,
-    methods, parallel, purrr, rlang, stats, stringr, tibble, tidyr, tools,
+    methods, parallel, purrr, Rcpp, rlang, stats, stringr, tibble, tidyr, tools,
     utils
+LinkingTo: Rcpp
 Suggests:
-    DiagrammeR, GMDH, NbClust, RCurl, Rcpp, RcppParallel, arrow, caret, cheapr,
+    DiagrammeR, GMDH, NbClust, RCurl, RcppParallel, arrow, caret, cheapr,
     cluster, conflicted, corrplot, crayon, devtools, dials, digest, duckplyr,
     filelock, forcats, fs, fst, furrr, future, generics, ggplot2, gmodels, ini,
     lobstr, openxlsx, options, pROC, pacman, parallelly, parsnip, pkgload,
